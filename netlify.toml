@@ -3,7 +3,7 @@
   command = "npm install"
 
 [functions]
-  directory = "netlify/functions"
+  directory = "netlify/function"
   node_bundler = "esbuild"
   external_node_modules = ["imapflow", "mailparser", "nodemailer"]
 
