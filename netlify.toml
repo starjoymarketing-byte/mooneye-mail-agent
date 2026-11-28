@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+  command = "npm install"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["imapflow", "mailparser", "nodemailer"]
+
+# The inbox check runs on a schedule; the interval is set inside
+# netlify/functions/poll-inbox.mjs (export const config = { schedule: ... }).
