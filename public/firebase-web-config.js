@@ -8,4 +8,4 @@ window.FIREBASE_WEB_CONFIG = {
   appId: 'PASTE_APP_ID',
 };
 // Firebase console → Project settings → Cloud Messaging → Web Push certificates → Key pair
-window.FIREBASE_VAPID_KEY = 'PASTE_VAPID_PUBLIC_KEY';
+window.FIREBASE_VAPID_KEY = 'BDpKue_UFK4aJ7cp6yG56WnUj9_wJH8B5cl3TdCCSrXYJk6id2qyUbpSXArdcKJ8GrCdjSslN9k0fWiDppDquU4';
