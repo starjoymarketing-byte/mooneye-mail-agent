@@ -181,6 +181,10 @@ every customer email is recorded once in Firebase before anything is sent.
 5. **Project settings → Cloud Messaging → Web Push certificates → Generate key pair** → copy the key into
    `FIREBASE_VAPID_KEY` in `public/firebase-web-config.js`.
 
+Netlify excludes only `public/firebase-web-config.js` from build secret scanning because Firebase
+Messaging needs its web API key in the browser. Keep this file limited to public web settings and
+the public VAPID key; never put service-account credentials in it.
+
 ### B. Shopify app — extra access
 In the Dev Dashboard app from Part 1:
 - Add scope `read_fulfillments` (in addition to `read_orders`, `read_products`, `read_customers`).
