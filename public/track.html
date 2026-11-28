@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track your order — Mooneye</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root { --ink:#1f1d1b; --muted:#7b746c; --line:#ebe6df; --gold:#7a5c3e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: Arial, Helvetica, sans-serif; background:#f7f4f0; color:var(--ink); }
+  header { background:#1f1d1b; color:#fff; padding:18px; text-align:center; letter-spacing:3px; font-size:18px; }
+  header a { color:#fff; text-decoration:none; }
+  main { max-width:560px; margin:0 auto; padding:26px 18px 60px; }
+  h1 { font-size:24px; margin:4px 0 6px; } .sub { color:var(--muted); font-size:14px; margin-bottom:20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:22px; }
+  label { display:block; font-size:13px; font-weight:600; margin:0 0 6px; }
+  input { width:100%; padding:12px; border:1px solid var(--line); border-radius:8px; font-size:15px; margin-bottom:14px; }
+  button { width:100%; background:var(--gold); color:#fff; border:0; border-radius:8px; padding:13px; font-size:15px; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .err { color:#a33a26; font-size:14px; margin-top:12px; }
+  .status { display:inline-block; background:#eef6ee; color:#256c3a; border-radius:20px; padding:5px 12px; font-size:13px; font-weight:600; text-transform:capitalize; }
+  .meta { font-size:14px; color:var(--muted); line-height:1.6; margin:12px 0 4px; }
+  .trk { margin:14px 0 4px; padding:12px; background:#faf8f5; border-radius:8px; font-size:14px; }
+  .trk a { color:var(--gold); font-weight:600; }
+  .tl { list-style:none; padding:0; margin:22px 0 0; position:relative; }
+  .tl::before { content:''; position:absolute; left:9px; top:6px; bottom:6px; width:2px; background:var(--line); }
+  .tl li { position:relative; padding:0 0 18px 32px; }
+  .tl li::before { content:''; position:absolute; left:3px; top:3px; width:14px; height:14px; border-radius:50%; background:#fff; border:2px solid var(--gold); }
+  .tl li:last-child::before { background:var(--gold); }
+  .tl .t { font-weight:600; font-size:14px; } .tl .d { font-size:13px; color:var(--muted); margin-top:2px; }
+  .help { text-align:center; font-size:13px; color:var(--muted); margin-top:22px; }
+  .help a { color:var(--gold); }
+</style>
+</head>
+<body>
+<header><a href="https://mooneye.in">MOONEYE</a></header>
+<main>
+  <h1>Track your order</h1>
+  <div class="sub">Enter your order number and the email you used at checkout.</div>
+  <div class="card" id="formCard">
+    <label for="order">Order number</label><input id="order" placeholder="e.g. #1234" inputmode="numeric">
+    <label for="email">Email</label><input id="email" type="email" placeholder="you@example.com">
+    <button id="go">Track order</button>
+    <div class="err" id="err"></div>
+  </div>
+  <div class="card" id="result" hidden style="margin-top:16px"></div>
+  <div class="help">Need help? Write to <a href="mailto:info@mooneye.in">info@mooneye.in</a></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt = (d) => { if (!d) return ''; const x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' }) + (String(d).length > 10 ? ', ' + x.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) : ''); };
+const p = new URLSearchParams(location.search); if (p.get('order')) $('order').value = p.get('order');
+
+$('go').onclick = async () => {
+  $('err').textContent = ''; $('go').disabled = true; $('go').textContent = 'Checking…';
+  try {
+    const r = await fetch('/.netlify/functions/track-order', { method:'POST', headers:{ 'content-type':'application/json' },
+      body: JSON.stringify({ order: $('order').value, email: $('email').value }) });
+    const d = await r.json();
+    if (!d.found) { $('err').textContent = d.message || 'Order not found.'; $('result').hidden = true; return; }
+    const trk = (d.tracking || []).map((t) => `<div class="trk">${esc(t.courier || 'Courier')} · Tracking ID <b>${esc(t.number)}</b>${t.link ? ` · <a href="${esc(t.link)}" target="_blank" rel="noopener">Track live →</a>` : ''}</div>`).join('');
+    $('result').innerHTML = `<span class="status">${esc(d.status.toLowerCase())}</span>
+      <div class="meta"><b style="color:#1f1d1b">Order ${esc(d.order)}</b> · placed ${fmt(d.placed)} · ${esc(d.total || '')}<br>${(d.items || []).map(esc).join('<br>')}</div>
+      ${trk}
+      <ul class="tl">${(d.timeline || []).map((e) => `<li><div class="t">${esc(e.title)}</div><div class="d">${fmt(e.at)}${e.detail ? ' · ' + esc(e.detail) : ''}</div></li>`).join('')}</ul>`;
+    $('result').hidden = false;
+  } catch (e) { $('err').textContent = 'Something went wrong. Please try again.'; }
+  finally { $('go').disabled = false; $('go').textContent = 'Track order'; }
+};
+</script>
+</body>
+</html>
