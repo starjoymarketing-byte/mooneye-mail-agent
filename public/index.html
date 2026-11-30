@@ -41,8 +41,15 @@ $('go').onclick = async () => {
     headers: { 'content-type': 'application/json', 'x-admin-key': $('key').value },
     body: JSON.stringify({ from: $('from').value, name: $('name').value, subject: $('subject').value, text: $('text').value }),
   });
-  const r = await res.json();
-  if (r.error) { $('out').innerHTML = '<div class="box">Error: ' + r.error + '</div>'; return; }
+  const raw = await res.text();
+  let r; try { r = JSON.parse(raw); } catch (e) { r = { error: raw || ('HTTP ' + res.status) }; }
+  const err = r.error || r.errorMessage || (!r.action ? ('Server returned no decision (HTTP ' + res.status + '): ' + raw.slice(0, 300)) : null);
+  if (err) {
+    const timeout = /timed out|Timedout|502|504/i.test(err + res.status);
+    $('out').innerHTML = '<div class="box"><b>Error:</b> ' + String(err).replace(/</g, '&lt;') +
+      (timeout ? '<br><br>The AI took too long (it may be busy). Wait a minute and try again — real customer emails are retried automatically.' : '') + '</div>';
+    return;
+  }
   const tags = (r.classification?.intents || []).map(i => '<span class="tag">' + i + '</span>').join('');
   $('out').innerHTML =
     '<div class="box"><b>Decision:</b> ' + r.action + (r.reason ? ' — ' + r.reason : '') + '<br>' + tags + '</div>' +
