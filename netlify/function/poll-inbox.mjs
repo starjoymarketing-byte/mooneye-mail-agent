@@ -3,11 +3,13 @@
 import { config as settings, missingSettings } from '../../lib/config.mjs';
 import { imapClient, fetchNew, markDone, deliverReply, forwardToTeam } from '../../lib/mail.mjs';
 import { handleEmail } from '../../lib/pipeline.mjs';
+import { useLongAIBudget } from '../../lib/ai.mjs';
 import { recordEvent } from '../../lib/events.mjs';
 import { firebaseReady } from '../../lib/firebase.mjs';
 import crypto from 'node:crypto';
 
 export default async () => {
+  useLongAIBudget();
   const missing = missingSettings();
   if (missing.length) {
     console.error('Missing environment variables:', missing.join(', '));
@@ -21,7 +23,7 @@ export default async () => {
   try {
     const { emails, canKeyword } = await fetchNew(client, settings.maxPerRun);
     for (const email of emails) {
-      if (Date.now() - started > 22_000) break; // stay inside Netlify's 30-second limit; the rest wait for the next run
+      if (Date.now() - started > 8_000) break; // stay inside Netlify's 30-second limit; the rest wait for the next run
       try {
         const r = await handleEmail(email);
         let outcome = r.reason || '';
